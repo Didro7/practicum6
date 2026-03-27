@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"encoding/json"
+	"github.com/gin-gonic/gin"
 	"net/http"
 	"practicum6API/models"
 )
@@ -9,16 +9,15 @@ import (
 var categories = []models.Category{}
 var categoryID = 1
 
-func GetCategories(w http.ResponseWriter, r *http.Request) {
-	json.NewEncoder(w).Encode(categories)
+func GetCategories(c *gin.Context) {
+	c.JSON(http.StatusOK, categories)
 }
 
-func CreateCategory(w http.ResponseWriter, r *http.Request) {
+func CreateCategory(c *gin.Context) {
 	var category models.Category
-	json.NewDecoder(r.Body).Decode(&category)
 
-	if category.Name == "" {
-		http.Error(w, "Name of category required", http.StatusBadRequest)
+	if err := c.ShouldBindJSON(&category); err != nil || category.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Name required"})
 		return
 	}
 
@@ -26,5 +25,6 @@ func CreateCategory(w http.ResponseWriter, r *http.Request) {
 	categoryID++
 
 	categories = append(categories, category)
-	json.NewEncoder(w).Encode(category)
+
+	c.JSON(http.StatusCreated, category)
 }

@@ -1,58 +1,24 @@
 package main
 
 import (
-	"log"
-	"net/http"
+	"github.com/gin-gonic/gin"
 	"practicum6API/handlers"
 )
 
 func main() {
-	http.HandleFunc("/books", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			handlers.GetBooks(w, r)
-		case http.MethodPost:
-			handlers.CreateBook(w, r)
-		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
+	r := gin.Default()
 
-	http.HandleFunc("/books/", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			handlers.GetBookByID(w, r)
-		case http.MethodPut:
-			handlers.UpdateBook(w, r)
-		case http.MethodDelete:
-			handlers.DeleteBook(w, r)
-		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
+	r.GET("/books", handlers.GetBooks)
+	r.POST("/books", handlers.CreateBook)
+	r.GET("/books/:id", handlers.GetBookByID)
+	r.PUT("/books/:id", handlers.UpdateBook)
+	r.DELETE("/books/:id", handlers.DeleteBook)
 
-	http.HandleFunc("/authors", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			handlers.GetAuthors(w, r)
-		case http.MethodPost:
-			handlers.CreateAuthor(w, r)
-		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
+	r.GET("/authors", handlers.GetAuthors)
+	r.POST("/authors", handlers.CreateAuthor)
 
-	http.HandleFunc("/categories", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			handlers.GetCategories(w, r)
-		case http.MethodPost:
-			handlers.CreateCategory(w, r)
-		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
+	r.GET("/categories", handlers.GetCategories)
+	r.POST("/categories", handlers.CreateCategory)
 
-	log.Println("Server working on http://localhost:8080")
-	http.ListenAndServe(":8080", nil)
+	r.Run(":8080")
 }

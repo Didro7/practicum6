@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"encoding/json"
+	"github.com/gin-gonic/gin"
 	"net/http"
 	"practicum6API/models"
 )
@@ -9,16 +9,15 @@ import (
 var authors = []models.Author{}
 var authorID = 1
 
-func GetAuthors(w http.ResponseWriter, r *http.Request) {
-	json.NewEncoder(w).Encode(authors)
+func GetAuthors(c *gin.Context) {
+	c.JSON(http.StatusOK, authors)
 }
 
-func CreateAuthor(w http.ResponseWriter, r *http.Request) {
+func CreateAuthor(c *gin.Context) {
 	var author models.Author
-	json.NewDecoder(r.Body).Decode(&author)
 
-	if author.Name == "" {
-		http.Error(w, "Author's name required", http.StatusBadRequest)
+	if err := c.ShouldBindJSON(&author); err != nil || author.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Name required"})
 		return
 	}
 
@@ -26,5 +25,6 @@ func CreateAuthor(w http.ResponseWriter, r *http.Request) {
 	authorID++
 
 	authors = append(authors, author)
-	json.NewEncoder(w).Encode(author)
+
+	c.JSON(http.StatusCreated, author)
 }
