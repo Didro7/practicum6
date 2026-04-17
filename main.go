@@ -2,24 +2,18 @@ package main
 
 import (
 	"github.com/gin-gonic/gin"
+	"practicum6API/database"
 	"practicum6API/handlers"
+	"practicum6API/middleware"
 )
 
-func FakeJWT() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.Set("user_id", 1) // fake logged user
-		c.Next()
-	}
-}
-
 func main() {
+	database.Connect()
+
 	r := gin.Default()
 
-	r.GET("/books", handlers.GetBooks)
-	r.POST("/books", handlers.CreateBook)
-	r.GET("/books/:id", handlers.GetBookByID)
-	r.PUT("/books/:id", handlers.UpdateBook)
-	r.DELETE("/books/:id", handlers.DeleteBook)
+	r.POST("/register", handlers.Register)
+	r.POST("/login", handlers.Login)
 
 	r.GET("/authors", handlers.GetAuthors)
 	r.POST("/authors", handlers.CreateAuthor)
@@ -27,8 +21,11 @@ func main() {
 	r.GET("/categories", handlers.GetCategories)
 	r.POST("/categories", handlers.CreateCategory)
 
+	r.GET("/books", handlers.GetBooks)
+	r.POST("/books", handlers.CreateBook)
+
 	auth := r.Group("/")
-	auth.Use(FakeJWT())
+	auth.Use(middleware.AuthMiddleware())
 
 	auth.GET("/books/favorites", handlers.GetFavorites)
 	auth.PUT("/books/:bookId/favorites", handlers.AddFavorite)

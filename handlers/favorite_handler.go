@@ -3,29 +3,25 @@ package handlers
 import (
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"practicum6API/database"
 	"practicum6API/models"
 	"strconv"
-	"time"
 )
-
-var Favorites = []models.FavoriteBook{}
 
 func AddFavorite(c *gin.Context) {
 	userID := c.GetInt("user_id")
 	bookID, _ := strconv.Atoi(c.Param("bookId"))
 
-	for _, f := range Favorites {
-		if f.UserID == userID && f.BookID == bookID {
-			c.JSON(200, gin.H{"message": "Already favorite"})
-			return
-		}
-	}
+	_, err := database.DB.Exec(`
+		INSERT INTO favorite_books(user_id, book_id)
+		VALUES($1, $2)
+		ON CONFLICT DO NOTHING
+	`, userID, bookID)
 
-	Favorites = append(Favorites, models.FavoriteBook{
-		UserID:    userID,
-		BookID:    bookID,
-		CreatedAt: time.Now(),
-	})
+	if err != nil {
+		c.JSON(500, gin.H{"error": "Failed to add favorite"})
+		return
+	}
 
 	c.JSON(200, gin.H{"message": "Added to favorites"})
 }
@@ -34,15 +30,17 @@ func RemoveFavorite(c *gin.Context) {
 	userID := c.GetInt("user_id")
 	bookID, _ := strconv.Atoi(c.Param("bookId"))
 
-	for i, f := range Favorites {
-		if f.UserID == userID && f.BookID == bookID {
-			Favorites = append(Favorites[:i], Favorites[i+1:]...)
-			c.JSON(200, gin.H{"message": "Removed from favorites"})
-			return
-		}
+	_, err := database.DB.Exec(`
+		DELETE FROM favorite_books
+		WHERE user_id = $1 AND book_id = $2
+	`, userID, bookID)
+
+	if err != nil {
+		c.JSON(500, gin.H{"error": "Failed to remove favorite"})
+		return
 	}
 
-	c.JSON(404, gin.H{"error": "Favorite not found"})
+	c.JSON(200, gin.H{"message": "Removed from favorites"})
 }
 
 func GetFavorites(c *gin.Context) {
@@ -58,27 +56,30 @@ func GetFavorites(c *gin.Context) {
 		limit = 5
 	}
 
-	var result []models.Book
+	offset := (page - 1) * limit
 
-	for _, f := range Favorites {
-		if f.UserID == userID {
-			for _, b := range Books {
-				if b.ID == f.BookID {
-					result = append(result, b)
-				}
-			}
-		}
+	rows, err := database.DB.Query(`
+		SELECT b.id, b.title, b.author_id, b.category_id, b.price
+		FROM books b
+		JOIN favorite_books f ON b.id = f.book_id
+		WHERE f.user_id = $1
+		ORDER BY f.created_at DESC
+		LIMIT $2 OFFSET $3
+	`, userID, limit, offset)
+
+	if err != nil {
+		c.JSON(500, gin.H{"error": "Failed to fetch favorites"})
+		return
+	}
+	defer rows.Close()
+
+	favorites := []models.Book{}
+
+	for rows.Next() {
+		var b models.Book
+		rows.Scan(&b.ID, &b.Title, &b.AuthorID, &b.CategoryID, &b.Price)
+		favorites = append(favorites, b)
 	}
 
-	start := (page - 1) * limit
-	end := start + limit
-
-	if start > len(result) {
-		start = len(result)
-	}
-	if end > len(result) {
-		end = len(result)
-	}
-
-	c.JSON(http.StatusOK, result[start:end])
+	c.JSON(http.StatusOK, favorites)
 }
